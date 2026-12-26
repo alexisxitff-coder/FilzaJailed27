@@ -1,0 +1,33 @@
+
+name: Build FilzaJailed27 IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install Theos
+        run: |
+          git clone --recursive https://github.com/theos/theos.git $THEOS
+
+      - name: Build IPA
+        run: |
+          export THEOS="$HOME/theos"
+          make clean package FINALPACKAGE=1
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: CASAWA-FilzaJailed27
+          path: |
+            packages/*.ipa
+            .theos/obj/*.ipa
+          if-no-files-found: error
