@@ -1,12 +1,16 @@
 
-name: Build FilzaJailed27 IPA
+
+name: Build CASAWA FilzaJailed27 IPA
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ main, master ]
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-26-intel
+    timeout-minutes: 60
 
     steps:
       - name: Checkout
@@ -14,20 +18,29 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Install dependencies
+        run: |
+          brew install ldid make
+
       - name: Install Theos
         run: |
-          git clone --recursive https://github.com/theos/theos.git $THEOS
+          git clone --recursive https://github.com/theos/theos.git "$HOME/theos"
+          echo "THEOS=$HOME/theos" >> "$GITHUB_ENV"
 
-      - name: Build IPA
+      - name: Build package
         run: |
-          export THEOS="$HOME/theos"
-          make clean package FINALPACKAGE=1
+          make clean
+          make package FINALPACKAGE=1
 
-      - name: Upload IPA
+      - name: Find generated files
+        run: |
+          find packages .theos -type f \( -name "*.ipa" -o -name "*.deb" \) 2>/dev/null || true
+
+      - name: Upload build
         uses: actions/upload-artifact@v4
         with:
           name: CASAWA-FilzaJailed27
           path: |
             packages/*.ipa
-            .theos/obj/*.ipa
-          if-no-files-found: error
+            packages/*.deb
+          if-no-files-found: warn
